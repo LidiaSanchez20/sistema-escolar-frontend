@@ -1,5 +1,9 @@
 import { Component, inject, OnInit, ViewChild } from '@angular/core';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
+import { MatSort, MatSortModule } from '@angular/material/sort';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { Router } from '@angular/router';
 import { SHARED_IMPORTS } from '../../shared/shared.imports';
@@ -15,7 +19,12 @@ import { MaestroApi } from '../../interfaces/usuarios.interfaces';
     ...SHARED_IMPORTS,
     PageHeader,
     MatTableModule,
-    MatPaginatorModule
+    MatPaginatorModule,
+    MatSortModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatIconModule
+
   ],
   templateUrl: './maestros-screen.html',
   styleUrl: './maestros-screen.scss',
@@ -33,6 +42,7 @@ export class MaestrosScreen implements OnInit {
   public displayedColumns: string[] = [
     'id_trabajador',
     'nombre',
+    'apellidos',
     'email',
     'fecha_nacimiento',
     'telefono',
@@ -52,10 +62,47 @@ export class MaestrosScreen implements OnInit {
     }
   }
 
+  @ViewChild(MatSort) set sort(sort: MatSort | undefined) {
+    if (sort) {
+      this.dataSource.sort = sort;
+    }
+  }
+
   ngOnInit(): void {
     this.name_user = this.authService.getUserCompleteName();
     this.rol = this.authService.getUserRole();
+    this.configurarTabla();
     this.obtenerMaestros();
+  }
+
+  // Configura el ordenamiento y el filtro para leer propiedades anidadas dentro de user
+  private configurarTabla(): void {
+    this.dataSource.sortingDataAccessor = (item: MaestroApi, property: string) => {
+      switch (property) {
+        case 'id_trabajador':
+          return Number(item.id_trabajador) || item.id_trabajador;
+        case 'nombre':
+          return item.user.first_name.toLowerCase();
+        case 'apellidos':
+          return item.user.last_name.toLowerCase();
+        default:
+          return '';
+      }
+    };
+
+    this.dataSource.filterPredicate = (data: MaestroApi, filter: string): boolean => {
+      const nombreCompleto = `${data.user.first_name} ${data.user.last_name}`.toLowerCase();
+      return nombreCompleto.includes(filter);
+    };
+  }
+
+  public applyFilter(event: Event): void {
+    const filterValue = (event.target as HTMLInputElement).value;
+    this.dataSource.filter = filterValue.trim().toLowerCase();
+
+    if (this.dataSource.paginator) {
+      this.dataSource.paginator.firstPage();
+    }
   }
 
   public obtenerMaestros(): void {
