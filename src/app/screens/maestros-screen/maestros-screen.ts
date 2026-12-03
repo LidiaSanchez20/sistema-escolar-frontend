@@ -1,4 +1,5 @@
 import { Component, inject, OnInit, ViewChild } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -12,6 +13,7 @@ import { AuthService } from '../../services/auth-service';
 import { MaestrosService } from '../../services/maestros-service';
 import { NotificationService } from '../../services/tools/notification-service';
 import { MaestroApi } from '../../interfaces/usuarios.interfaces';
+import { EliminarUserModal } from '../../modals/eliminar-user-modal/eliminar-user-modal';
 
 @Component({
   selector: 'app-maestros-screen',
@@ -34,6 +36,7 @@ export class MaestrosScreen implements OnInit {
   private maestrosService = inject(MaestrosService);
   private notificationService = inject(NotificationService);
   private router = inject(Router);
+  private dialog = inject(MatDialog);
 
   public name_user: string = '';
   public rol: string = '';
@@ -132,6 +135,24 @@ export class MaestrosScreen implements OnInit {
   }
 
   public delete(idMaestro: number, idUsuario: number): void {
-    // Pendiente: confirmar y llamar al servicio de eliminación
+    const userId = Number(this.authService.getUserId());
+
+    if (this.rol === 'administrador' || (this.rol === 'maestro' && userId === idUsuario)) {
+      const dialogRef = this.dialog.open(EliminarUserModal, {
+        data: { id: idMaestro, rol: 'maestro' },
+        height: '288px',
+        width: '328px',
+      });
+
+      dialogRef.afterClosed().subscribe((result) => {
+        if (result && result.isDelete) {
+          this.obtenerMaestros();
+        }
+      });
+    } else {
+      this.notificationService.error('No tienes permisos para eliminar este maestro');
+    }
   }
+
+
 }

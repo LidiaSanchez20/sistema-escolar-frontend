@@ -1,9 +1,11 @@
 import { Component, inject, Input, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { Location } from '@angular/common';
 import { DatosAlumno } from '../../interfaces/usuarios.interfaces';
 import { AlumnosService } from '../../services/alumnos-service';
 import { NotificationService } from '../../services/tools/notification-service';
+import { mensajeError } from '../../shared/mensaje-error';
 
 @Component({
   selector: 'app-registro-alumnos',
@@ -24,6 +26,9 @@ export class RegistroAlumnos implements OnInit {
   // Inyectar el servicio de notificaciones para mostrar mensajes al usuario
   private notificationService = inject(NotificationService);
 
+  private router = inject(Router);
+  private activatedRoute = inject(ActivatedRoute);
+
   //Declarar las variables para el formulario de registro de alumnos
   public alumno: any = {};
   public errors: any = {};
@@ -43,12 +48,43 @@ export class RegistroAlumnos implements OnInit {
   constructor() { }
 
   ngOnInit(): void {
-    //Si el rol es alumno, se inicializa el objeto alumno con los datos del usuario
-    this.alumno = this.alumnosService.esquemaAlumno();
-    console.log('Datos del alumno:', this.alumno);
-
     this.minFechaNacimiento = new Date(1950, 0, 1);
     this.maxFechaNacimiento = new Date();
+
+    if (this.activatedRoute.snapshot.params['id'] !== undefined) {
+      this.editar = true;
+      this.idUser = Number(this.activatedRoute.snapshot.params['id']);
+      this.alumno = {
+        ...this.alumnosService.esquemaAlumno(),
+        ...this.datos_user,
+        id: this.idUser,
+        fecha_nacimiento: this.parsearFechaLocal(this.datos_user?.fecha_nacimiento),
+      };
+    } else {
+      this.alumno = this.alumnosService.esquemaAlumno();
+      this.alumno.rol = this.rol || 'alumno';
+    }
+    console.log('Datos del alumno:', this.alumno);
+  }
+
+  private parsearFechaLocal(fecha: any): Date | string {
+    if (!fecha) return '';
+    if (fecha instanceof Date) return fecha;
+    if (typeof fecha === 'string' && fecha.includes('-')) {
+      const [anio, mes, dia] = fecha.split('T')[0].split('-').map(Number);
+      return new Date(anio, mes - 1, dia);
+    }
+    return fecha;
+  }
+
+  private formatearFechaISO(fecha: any): string {
+    if (fecha instanceof Date) {
+      const anio = fecha.getFullYear();
+      const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+      const dia = String(fecha.getDate()).padStart(2, '0');
+      return `${anio}-${mes}-${dia}`;
+    }
+    return fecha;
   }
 
   public regresar(): void {
@@ -106,22 +142,45 @@ export class RegistroAlumnos implements OnInit {
     };
 
     //Lógica para registrar o actualizar los datos del alumno
-    this.alumnosService.registrarAlumno(datosEnviar).subscribe(
-      (response) => {
+    this.alumnosService.registrarAlumno(datosEnviar).subscribe({
+      next: (response) => {
         console.log('Respuesta del backend:', response);
         this.notificationService.success('Alumno registrado correctamente');
         this.regresar();
       },
-      (error) => {
+      error: (error) => {
         console.error('Error al registrar el alumno:', error);
         this.notificationService.error('Error al registrar el alumno');
-      }
-    );
+      },
+    });
   }
 
   //Método para actualizar
   public actualizar(): void {
+    this.errors = {};
+    this.errors = this.alumnosService.validarAlumno(this.alumno, this.editar);
 
+    if (Object.keys(this.errors).length > 0) {
+      return;
+    }
+
+    const datosEnviar = {
+      ...this.alumno,
+      id: this.idUser,
+      fecha_nacimiento: this.formatearFechaISO(this.alumno.fecha_nacimiento),
+    };
+
+    this.alumnosService.actualizarAlumno(datosEnviar).subscribe({
+      next: (response) => {
+        console.log('Alumno actualizado:', response);
+        this.notificationService.success('Alumno actualizado correctamente');
+        this.router.navigate(['/alumnos']);
+      },
+      error: (error) => {
+        console.error('Error al actualizar el alumno:', error);
+        this.notificationService.error(mensajeError(error, 'Error al actualizar el alumno'));
+      },
+    });
   }
   public soloLetras(event: KeyboardEvent): void {
     const charCode = event.key.charCodeAt(0);

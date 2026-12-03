@@ -109,4 +109,19 @@ export class AdministradoresService {
     return this.http.get<AdministradorApi[]>(`${environment.url_api}/lista-admins/`);
   }
 
+  // Obtener un administrador por su ID
+  public obtenerAdminPorId(id: number): Observable<any> {
+    return this.http.get<any>(`${environment.url_api}/admin/?id=${id}`);
+  }
+
+  // Actualizar los datos de un administrador
+  public actualizarAdmin(data: DatosAdministrador): Observable<any> {
+    return this.http.put<any>(`${environment.url_api}/admin/`, data);
+  }
+
+  // Método para eliminar (desactivar) un administrador por su ID
+  public eliminarAdmin(id: number): Observable<any> {
+    return this.http.delete<any>(`${environment.url_api}/admin/?id=${id}`);
+  }
+
 }

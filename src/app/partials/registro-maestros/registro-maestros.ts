@@ -1,10 +1,12 @@
 import { Component, inject, Input, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { Location } from '@angular/common';
 import { MaestrosService } from '../../services/maestros-service';
 //Importar la interfaz de datos del maestro
 import { DatosMaestro } from '../../interfaces/usuarios.interfaces';
 import { NotificationService } from '../../services/tools/notification-service';
+import { mensajeError } from '../../shared/mensaje-error';
 
 @Component({
   selector: 'app-registro-maestros',
@@ -25,6 +27,8 @@ export class RegistroMaestros implements OnInit {
   private maestrosService = inject(MaestrosService);
   //Inyectar el servicio de notificaciones para mostrar mensajes al usuario
   private notificationService = inject(NotificationService);
+  private router = inject(Router);
+  private activatedRoute = inject(ActivatedRoute);
 
   // Variables para el formulario
   public maestro: any = {};
@@ -67,11 +71,45 @@ export class RegistroMaestros implements OnInit {
   constructor() {}
 
   ngOnInit(): void {
-    this.maestro = this.maestrosService.esquemaMaestro();
-    console.log('Datos del maestro:', this.maestro);
-
     this.minFechaNacimiento = new Date(1950, 0, 1);
     this.maxFechaNacimiento = new Date();
+
+    if (this.activatedRoute.snapshot.params['id'] !== undefined) {
+      this.editar = true;
+      this.idUser = Number(this.activatedRoute.snapshot.params['id']);
+      const materiasGuardadas = (this.datos_user as any)?.materias ?? this.datos_user?.materias_array ?? [];
+      this.maestro = {
+        ...this.maestrosService.esquemaMaestro(),
+        ...this.datos_user,
+        id: this.idUser,
+        materias: Array.isArray(materiasGuardadas) ? [...materiasGuardadas] : [],
+        fecha_nacimiento: this.parsearFechaLocal(this.datos_user?.fecha_nacimiento),
+      };
+    } else {
+      this.maestro = this.maestrosService.esquemaMaestro();
+      this.maestro.rol = this.rol || 'maestro';
+    }
+    console.log('Datos del maestro:', this.maestro);
+  }
+
+  private parsearFechaLocal(fecha: any): Date | string {
+    if (!fecha) return '';
+    if (fecha instanceof Date) return fecha;
+    if (typeof fecha === 'string' && fecha.includes('-')) {
+      const [anio, mes, dia] = fecha.split('T')[0].split('-').map(Number);
+      return new Date(anio, mes - 1, dia);
+    }
+    return fecha;
+  }
+
+  private formatearFechaISO(fecha: any): string {
+    if (fecha instanceof Date) {
+      const anio = fecha.getFullYear();
+      const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+      const dia = String(fecha.getDate()).padStart(2, '0');
+      return `${anio}-${mes}-${dia}`;
+    }
+    return fecha;
   }
 
   public regresar(): void {
@@ -163,10 +201,32 @@ export class RegistroMaestros implements OnInit {
         this.notificationService.error('Error al registrar el maestro');
       }
     );
-    // TODO: Aquí se debe implementar la lógica para registrar o actualizar los datos del maestro en el backend, utilizando el servicio de maestros.
   }
 
   public actualizar(): void {
+    this.errors = {};
+    this.errors = this.maestrosService.validarMaestro(this.maestro, this.editar);
 
+    if (Object.keys(this.errors).length > 0) {
+      return;
+    }
+
+    const datosEnviar = {
+      ...this.maestro,
+      id: this.idUser,
+      fecha_nacimiento: this.formatearFechaISO(this.maestro.fecha_nacimiento),
+    };
+
+    this.maestrosService.actualizarMaestro(datosEnviar).subscribe({
+      next: (response) => {
+        console.log('Maestro actualizado:', response);
+        this.notificationService.success('Maestro actualizado correctamente');
+        this.router.navigate(['/maestros']);
+      },
+      error: (error) => {
+        console.error('Error al actualizar el maestro:', error);
+        this.notificationService.error(mensajeError(error, 'Error al actualizar el maestro'));
+      },
+    });
   }
 }

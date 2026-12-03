@@ -1,4 +1,5 @@
 import { Component, inject, Input, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { Location } from '@angular/common';
 import { AdministradoresService } from '../../services/administradores-service';
@@ -27,6 +28,10 @@ export class RegistroAdmin implements OnInit {
   private notificationService = inject(NotificationService);
 
 
+  //Inyectar el servicio de rutas para poder navegar entre las páginas
+  private router = inject(Router);
+  private activatedRoute = inject(ActivatedRoute);
+
   //Declarar las variables para el formulario de registro
   public admin: DatosAdministrador = this.administradoresService.esquemaAdmin();
   public errors: ErroresFormulario = {};
@@ -42,8 +47,19 @@ export class RegistroAdmin implements OnInit {
   constructor() { }
 
   ngOnInit(): void {
-    //Si el rol es administrador, se inicializa el objeto admin con los datos del usuario
-    this.admin.rol = this.rol || 'administrador';
+    // Si la URL trae un ID, entramos en modo edición con los datos recibidos del padre
+    if (this.activatedRoute.snapshot.params['id'] !== undefined) {
+      this.editar = true;
+      this.idUser = Number(this.activatedRoute.snapshot.params['id']);
+      this.admin = {
+        ...this.administradoresService.esquemaAdmin(),
+        ...this.datos_user,
+      };
+      (this.admin as any).id = this.idUser;
+    } else {
+      this.admin = this.administradoresService.esquemaAdmin();
+      this.admin.rol = this.rol || 'administrador';
+    }
     console.log('Datos del administrador:', this.admin);
   }
 
@@ -110,7 +126,24 @@ export class RegistroAdmin implements OnInit {
   }
 
   public actualizar(){
+    this.errors = {};
+    this.errors = this.administradoresService.validarAdmin(this.admin, this.editar);
 
+    if (Object.keys(this.errors).length > 0) {
+      return;
+    }
+
+    this.administradoresService.actualizarAdmin(this.admin).subscribe({
+      next: (response) => {
+        console.log('Administrador actualizado:', response);
+        this.notificationService.success('Administrador actualizado correctamente');
+        this.router.navigate(['/administrador']);
+      },
+      error: (error) => {
+        console.error('Error al actualizar el administrador:', error);
+        this.notificationService.error(mensajeError(error, 'Error al actualizar el administrador'));
+      },
+    });
   }
 
   public soloLetras(event: KeyboardEvent): void {

@@ -1,4 +1,5 @@
 import { Component, inject, OnInit, ViewChild } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -12,6 +13,7 @@ import { AuthService } from '../../services/auth-service';
 import { AlumnosService } from '../../services/alumnos-service';
 import { NotificationService } from '../../services/tools/notification-service';
 import { AlumnoApi } from '../../interfaces/usuarios.interfaces';
+import { EliminarUserModal } from '../../modals/eliminar-user-modal/eliminar-user-modal';
 
 @Component({
   selector: 'app-alumnos-screen',
@@ -33,6 +35,7 @@ export class AlumnosScreen implements OnInit {
   private alumnosService = inject(AlumnosService);
   private notificationService = inject(NotificationService);
   private router = inject(Router);
+  private dialog = inject(MatDialog);
 
   public name_user: string = '';
   public rol: string = '';
@@ -132,6 +135,22 @@ export class AlumnosScreen implements OnInit {
   }
 
   public delete(idAlumno: number, idUsuario: number): void {
-    // Pendiente: confirmar y llamar al servicio de eliminación
+    const userId = Number(this.authService.getUserId());
+
+    if (this.rol === 'administrador' || (this.rol === 'alumno' && userId === idUsuario)) {
+      const dialogRef = this.dialog.open(EliminarUserModal, {
+        data: { id: idAlumno, rol: 'alumno' },
+        height: '288px',
+        width: '328px',
+      });
+
+      dialogRef.afterClosed().subscribe((result) => {
+        if (result && result.isDelete) {
+          this.obtenerAlumnos();
+        }
+      });
+    } else {
+      this.notificationService.error('No tienes permisos para eliminar este alumno');
+    }
   }
 }

@@ -21,6 +21,7 @@ import { MatNativeDateModule } from '@angular/material/core';
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MatSelectModule} from '@angular/material/select';
 
+import {MatDialogModule} from '@angular/material/dialog';
 /* =========================
    ngx-mask (inputs de código)
    ========================= */
@@ -53,6 +54,7 @@ export const SHARED_IMPORTS = [
   MatDatepickerModule,
   MatNativeDateModule,
   MatCheckboxModule,
+  MatDialogModule,
   MatSelectModule,
   /* ngx-mask */
   NgxMaskDirective,

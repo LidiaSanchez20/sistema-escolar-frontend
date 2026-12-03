@@ -9,6 +9,9 @@ import { AuthService } from '../../services/auth-service';
 import { AdministradoresService } from '../../services/administradores-service';
 import { NotificationService } from '../../services/tools/notification-service';
 import { AdministradorApi } from '../../interfaces/usuarios.interfaces';
+import { EliminarUserModal } from '../../modals/eliminar-user-modal/eliminar-user-modal';
+import { MatDialog } from '@angular/material/dialog';
+
 
 @Component({
   selector: 'app-admin-screen',
@@ -16,7 +19,7 @@ import { AdministradorApi } from '../../interfaces/usuarios.interfaces';
     ...SHARED_IMPORTS,
     PageHeader,
     MatTableModule,
-    MatPaginatorModule
+    MatPaginatorModule,
   ],
   templateUrl: './admin-screen.html',
   styleUrl: './admin-screen.scss',
@@ -26,6 +29,7 @@ export class AdminScreen implements OnInit {
   private administradoresService = inject(AdministradoresService);
   private notificationService = inject(NotificationService);
   private router = inject(Router);
+  private dialog = inject(MatDialog);
 
   public name_user: string = '';
   public rol: string = '';
@@ -77,8 +81,23 @@ export class AdminScreen implements OnInit {
     this.router.navigate(['registro-usuarios', 'administrador', idUser]);
   }
 
-  public delete(idUser: number): void {
-    // Pendiente: confirmar y llamar al servicio de eliminación
-    console.log('Eliminar administrador', idUser);
+  public delete(id: number): void {
+    const idUserSession = Number(this.authService.getUserId());
+    if (idUserSession === id) {
+      this.notificationService.error('No puedes eliminar tu propia cuenta de administrador.');
+      return;
+    }
+    const dialogRef = this.dialog.open(EliminarUserModal, {
+      data: { id: id, rol: 'administrador' },
+      height: '288px',
+      width: '328px',
+    });
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result && result.isDelete) {
+        this.obtenerAdmins();
+      }
+    });
   }
+
+
 }

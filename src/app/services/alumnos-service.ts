@@ -154,4 +154,18 @@ export class AlumnosService {
   public obtenerListaAlumnos(): Observable<AlumnoApi[]> {
     return this.http.get<AlumnoApi[]>(`${environment.url_api}/lista-alumnos/`);
   }
+
+  // Obtener un alumno por su ID
+  public obtenerAlumnoPorId(id: number): Observable<any> {
+    return this.http.get<any>(`${environment.url_api}/alumnos/?id=${id}`);
+  }
+
+  // Actualizar los datos de un alumno
+  public actualizarAlumno(data: any): Observable<any> {
+    return this.http.put<any>(`${environment.url_api}/alumnos/`, data);
+  }
+
+  public eliminarAlumno(id: number): Observable<any> {
+    return this.http.delete<any>(`${environment.url_api}/alumnos/?id=${id}`);
+  }
 }

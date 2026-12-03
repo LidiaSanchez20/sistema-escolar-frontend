@@ -107,6 +107,7 @@ export interface RegistroMaestro {
 
 //Interfaz datos de usuario de administrador
 export interface DatosAdministrador {
+  id?: number;
   rol: string;
   clave_admin: string;
   first_name: string;
@@ -131,6 +132,7 @@ export interface DatosMaestro {
   rfc: string;
   cubiculo: string;
   area_investigacion: string;
+  materias_array: string[];
 }
 
 // Interfaz datos de usuario de alumno
