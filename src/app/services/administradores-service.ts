@@ -124,4 +124,9 @@ export class AdministradoresService {
     return this.http.delete<any>(`${environment.url_api}/admin/?id=${id}`);
   }
 
+  // Obtener el total de usuarios activos por rol
+  public getTotalUsuarios(): Observable<any> {
+    return this.http.get<any>(`${environment.url_api}/total-usuarios/`);
+  }
+
 }

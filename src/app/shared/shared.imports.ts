@@ -27,6 +27,7 @@ import {MatDialogModule} from '@angular/material/dialog';
    ========================= */
 import { NgxMaskDirective, NgxMaskPipe } from 'ngx-mask';
 
+import { BaseChartDirective } from 'ng2-charts';
 /**
  * SHARED_IMPORTS
  * ---------------------------------------------------------
@@ -59,4 +60,7 @@ export const SHARED_IMPORTS = [
   /* ngx-mask */
   NgxMaskDirective,
   NgxMaskPipe
+
+  /*Gráficas */
+  ,BaseChartDirective,
 ];
